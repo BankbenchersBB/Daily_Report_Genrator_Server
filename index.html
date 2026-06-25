@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Daily Report Generator</title>
+    <style>
+      :root {
+        --bg: #f4f6f8;
+        --panel: #ffffff;
+        --border: #dfe4e9;
+        --master: #2f6fed;
+        --master-soft: #eaf1fe;
+        --slave: #e08a1e;
+        --slave-soft: #fdf2e3;
+        --text: #1f2933;
+        --muted: #7b8794;
+        --mono: "Consolas", "SF Mono", monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", Arial, sans-serif;
+        min-height: 100vh;
+      }
+      header {
+        padding: 24px 32px 18px;
+        border-bottom: 1px solid var(--border);
+        background: var(--panel);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 22px;
+        letter-spacing: 0.3px;
+        color: #10243e;
+      }
+      header p {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .folder-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .folder-btn {
+        border: 1px solid var(--border);
+        background: #fff;
+        color: var(--text);
+        font-size: 13px;
+        padding: 9px 14px;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+      .folder-btn:hover {
+        border-color: var(--master);
+      }
+      .folder-status {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .folder-status.set {
+        color: #1a8d4b;
+        font-weight: 600;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        padding: 28px 32px;
+      }
+      @media (max-width: 850px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 1px 3px rgba(16, 36, 62, 0.04);
+      }
+      .panel.master {
+        border-top: 3px solid var(--master);
+      }
+      .panel.slave {
+        border-top: 3px solid var(--slave);
+      }
+      .panel-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 4px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+      .master .dot {
+        background: var(--master);
+      }
+      .slave .dot {
+        background: var(--slave);
+      }
+      .panel-title h2 {
+        margin: 0;
+        font-size: 16px;
+        color: #10243e;
+      }
+      .panel-sub {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 0 0 14px;
+      }
+      textarea {
+        width: 100%;
+        flex: 1;
+        min-height: 280px;
+        resize: vertical;
+        background: #fafbfc;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 13px;
+        padding: 12px;
+        margin-bottom: 14px;
+      }
+      .master textarea:focus {
+        outline: none;
+        border-color: var(--master);
+        box-shadow: 0 0 0 3px var(--master-soft);
+      }
+      .slave textarea:focus {
+        outline: none;
+        border-color: var(--slave);
+        box-shadow: 0 0 0 3px var(--slave-soft);
+      }
+
+      .filename-preview {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--muted);
+        background: #fafbfc;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+        margin-bottom: 14px;
+        word-break: break-all;
+      }
+      button.download-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 12px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        color: #fff;
+      }
+      .master .download-btn {
+        background: var(--master);
+      }
+      .master .download-btn:hover {
+        background: #2659c4;
+      }
+      .slave .download-btn {
+        background: var(--slave);
+      }
+      .slave .download-btn:hover {
+        background: #c2740f;
+      }
+      button.download-btn:disabled {
+        background: #cfd6dd;
+        color: #8a929a;
+        cursor: not-allowed;
+      }
+      .status {
+        font-size: 12px;
+        margin-top: 8px;
+        min-height: 16px;
+      }
+      .status.ok {
+        color: #1a8d4b;
+      }
+      .status.err {
+        color: #c0392b;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Daily Report Generator</h1>
+        <p>
+          Paste the HTML report code on each side, then save with today's
+          filename auto-applied.
+        </p>
+      </div>
+      <div class="folder-bar">
+        <button class="folder-btn" id="chooseFolderBtn">
+          Choose save folder
+        </button>
+        <span class="folder-status" id="folderStatus"
+          >No folder selected — files will go to your Downloads folder</span
+        >
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- MASTER / PRODUCTION -->
+      <div class="panel master" id="masterPanel">
+        <div class="panel-title">
+          <span class="dot"></span>
+          <h2>Master Report</h2>
+        </div>
+        <p class="panel-sub">Saves as Production_Health_Check_Report</p>
+        <textarea
+          id="masterInput"
+          placeholder="Paste Production Health Check Report HTML code here..."
+        ></textarea>
+        <div class="filename-preview" id="masterFilename"></div>
+        <button class="download-btn" id="masterBtn">Save Master Report</button>
+        <div class="status" id="masterStatus"></div>
+      </div>
+
+      <!-- SLAVE -->
+      <div class="panel slave" id="slavePanel">
+        <div class="panel-title">
+          <span class="dot"></span>
+          <h2>Slave Report</h2>
+        </div>
+        <p class="panel-sub">Saves as Slave_Health_Check_Report</p>
+        <textarea
+          id="slaveInput"
+          placeholder="Paste Slave Health Check Report HTML code here..."
+        ></textarea>
+        <div class="filename-preview" id="slaveFilename"></div>
+        <button class="download-btn" id="slaveBtn">Save Slave Report</button>
+        <div class="status" id="slaveStatus"></div>
+      </div>
+    </div>
+
+    <script>
+      function todayStr() {
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const yyyy = d.getFullYear();
+        return dd + "_" + mm + "_" + yyyy;
+      }
+
+      let dirHandle = null;
+      const folderStatus = document.getElementById("folderStatus");
+      const chooseFolderBtn = document.getElementById("chooseFolderBtn");
+      const supportsFS = "showDirectoryPicker" in window;
+
+      if (!supportsFS) {
+        folderStatus.textContent =
+          "Folder selection needs Edge or Chrome — files will go to your Downloads folder";
+      }
+
+      // --- IndexedDB helpers to remember the folder permanently ---
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open("daily-report-generator-db", 1);
+          req.onupgradeneeded = () => req.result.createObjectStore("handles");
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+      async function saveHandleToDB(handle) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction("handles", "readwrite");
+          tx.objectStore("handles").put(handle, "savedFolder");
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+      async function loadHandleFromDB() {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction("handles", "readonly");
+          const req = tx.objectStore("handles").get("savedFolder");
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function activateFolder(handle, fromMemory) {
+        // Ask for permission again if needed (browser security requirement)
+        const perm = await handle.queryPermission({ mode: "readwrite" });
+        if (perm !== "granted") {
+          const req = await handle.requestPermission({ mode: "readwrite" });
+          if (req !== "granted") {
+            folderStatus.textContent =
+              "Permission denied — files will go to your Downloads folder";
+            folderStatus.className = "folder-status";
+            dirHandle = null;
+            return;
+          }
+        }
+        dirHandle = handle;
+        folderStatus.textContent =
+          (fromMemory ? "Remembered folder: " : "Saving to: ") + handle.name;
+        folderStatus.className = "folder-status set";
+      }
+
+      // On page load, try to restore the previously chosen folder
+      (async function restoreFolder() {
+        if (!supportsFS) return;
+        try {
+          const saved = await loadHandleFromDB();
+          if (saved) {
+            await activateFolder(saved, true);
+          }
+        } catch (e) {
+          /* ignore */
+        }
+      })();
+
+      chooseFolderBtn.addEventListener("click", async function () {
+        if (!supportsFS) {
+          alert(
+            "Your browser doesn't support folder selection. Please use Edge or Chrome. Files will be saved to your Downloads folder instead.",
+          );
+          return;
+        }
+        try {
+          const handle = await window.showDirectoryPicker();
+          await saveHandleToDB(handle);
+          await activateFolder(handle, false);
+        } catch (e) {
+          // user cancelled
+        }
+      });
+
+      async function saveFile(filename, content) {
+        if (dirHandle) {
+          const fileHandle = await dirHandle.getFileHandle(filename, {
+            create: true,
+          });
+          const writable = await fileHandle.createWritable();
+          await writable.write(content);
+          await writable.close();
+          return "folder";
+        } else {
+          const blob = new Blob([content], { type: "text/html" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          return "downloads";
+        }
+      }
+
+      function setupPanel(prefix, baseName) {
+        const input = document.getElementById(prefix + "Input");
+        const btn = document.getElementById(prefix + "Btn");
+        const filenamePreview = document.getElementById(prefix + "Filename");
+        const status = document.getElementById(prefix + "Status");
+
+        function updateFilenamePreview() {
+          filenamePreview.textContent = baseName + "_" + todayStr() + ".html";
+        }
+        updateFilenamePreview();
+
+        btn.addEventListener("click", async function () {
+          const code = input.value;
+          if (!code.trim()) {
+            status.textContent = "Please paste HTML code first.";
+            status.className = "status err";
+            return;
+          }
+          const filename = baseName + "_" + todayStr() + ".html";
+          try {
+            const where = await saveFile(filename, code);
+            status.textContent =
+              where === "folder"
+                ? "Saved to selected folder: " + filename
+                : "Downloaded: " + filename;
+            status.className = "status ok";
+          } catch (e) {
+            status.textContent = "Save failed. Try again.";
+            status.className = "status err";
+          }
+        });
+      }
+
+      setupPanel("master", "Production_Health_Check_Report");
+      setupPanel("slave", "Slave_Health_Check_Report");
+    </script>
+  </body>
+</html>
